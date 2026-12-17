@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.out
+*.o
+.DS_Store
+Thumbs.db
+.vercel
+node_modules/

@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anagram Grouping Service — C Architecture &amp; Live Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">C99</span>
+        <div>
+          <div class="brand-title">Anagram Grouping Service</div>
+          <div class="brand-sub"><code>anagram (1).c</code> &bull; Showcase &amp; Live Stream Simulator</div>
+        </div>
+      </div>
+      <nav class="nav-links">
+        <a href="#simulator">Simulator</a>
+        <a href="#architecture">C Architecture</a>
+        <a href="#benchmark">Complexity &amp; Benchmark</a>
+        <a href="#source-explorer">Source Code</a>
+      </nav>
+      <div id="backendStatus" class="status-pill status-browser" title="Execution engine status">
+        <span class="status-dot"></span>
+        <span id="backendStatusText">C-Exact Browser Engine</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">Problem 4 &bull; Online Stream Processing with Canonical Hash Maps &amp; Indexed Max-Heap</div>
+          <h1>Real-Time Anagram Grouping at <span class="gradient-text">10<sup>6</sup> Stream Scale</span></h1>
+          <p class="hero-lead">
+            An interactive engineering showcase of <code>anagram (1).c</code>. Explore how the program processes
+            word streams online using an <strong>O(|word|) counting-sort canonical key</strong>, dual open-chaining
+            hash tables, and an <strong>in-place indexed binary max-heap</strong> with lazy deletion for
+            <code>O(k log G)</code> top-k queries.
+          </p>
+          <div class="hero-actions">
+            <a href="#simulator" class="btn btn-primary">Launch Live Simulator</a>
+            <button id="heroRun1200Btn" class="btn btn-secondary">Run 1,200-Word Deliverable Stream</button>
+            <a href="#source-explorer" class="btn btn-ghost">Inspect 276 Lines of C</a>
+          </div>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric-card">
+            <div class="metric-label">Canonical Key</div>
+            <div class="metric-value cyan">O(|w|)</div>
+            <div class="metric-detail">26-bin counting sort in <code>makeKey()</code> avoids O(|w| log |w|) comparison sort</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">ADD / REMOVE</div>
+            <div class="metric-value emerald">O(|w| + log G)</div>
+            <div class="metric-detail">Hash lookup + <code>Group-&gt;pos</code> in-place <code>moveUp</code> / <code>moveDown</code></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">LARGEST_GROUPS(k)</div>
+            <div class="metric-value amber">O(k log G)</div>
+            <div class="metric-detail">Pop top <em>k</em> non-empty roots, print, then restore — never re-sorts all <em>G</em> groups</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Hash Tables</div>
+            <div class="metric-value rose">1,000,003</div>
+            <div class="metric-detail">Prime-sized open-chaining buckets for <code>wordTable</code> &amp; <code>groupTable</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem Statement Summary Strip -->
+    <section class="spec-strip">
+      <div class="container spec-grid">
+        <div class="spec-item">
+          <span class="spec-k">Stream Limit</span>
+          <span class="spec-v"><code>1 &le; n &le; 10<sup>6</sup></code> ADDs</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">Word Alphabet</span>
+          <span class="spec-v"><code>1 &le; |word| &le; 20</code> (<code>a-z</code>)</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">Interleaved Ops</span>
+          <span class="spec-v">Up to <code>10<sup>4</sup></code> queries &amp; removes</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">Tie-Breaker</span>
+          <span class="spec-v">Size desc, then canonical key asc</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-k">Duplicate Semantics</span>
+          <span class="spec-v">Multi-occurrence <code>count</code> + safe zero-<code>REMOVE</code></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Simulation Studio -->
+    <section id="simulator" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Interactive Simulation Studio</div>
+            <h2>Execute &amp; Visualize Every Step of <code>anagram (1).c</code></h2>
+          </div>
+          <div class="preset-bar" role="group" aria-label="Problem statement presets">
+            <button class="preset-btn active" data-preset="example1">Example 1 (Grouping)</button>
+            <button class="preset-btn" data-preset="example2">Example 2 (Top-K + Remove)</button>
+            <button class="preset-btn" data-preset="edgeCases">Edge Cases &amp; Ties</button>
+            <button class="preset-btn" data-preset="deliverable1200">1,200-Word Stream</button>
+          </div>
+        </div>
+
+        <div class="sim-layout">
+          <!-- Left Panel: Input Stream & Controls -->
+          <div class="panel sim-input-panel">
+            <div class="panel-header">
+              <div class="panel-title">Input Command Stream (<code>stdin</code>)</div>
+              <span id="lineCounterBadge" class="badge">0 commands</span>
+            </div>
+
+            <!-- Live Quick Command Bar -->
+            <form id="quickCmdForm" class="quick-cmd-bar">
+              <select id="quickCmdOp" aria-label="Operation">
+                <option value="ADD">ADD</option>
+                <option value="REMOVE">REMOVE</option>
+                <option value="GET_GROUP">GET_GROUP</option>
+                <option value="LARGEST_GROUPS">LARGEST_GROUPS</option>
+              </select>
+              <input id="quickCmdArg" type="text" placeholder='word (e.g. "eat") or k' autocomplete="off" />
+              <button type="submit" class="btn btn-sm btn-primary" title="Append and execute one command immediately">+ Push</button>
+            </form>
+
+            <div class="editor-wrap">
+              <textarea id="streamInput" spellcheck="false" aria-label="Stream commands"></textarea>
+            </div>
+
+            <div class="sim-controls">
+              <div class="control-group">
+                <button id="runAllBtn" class="btn btn-primary btn-sm">Run All</button>
+                <button id="stepBtn" class="btn btn-secondary btn-sm">Step &rarr;</button>
+                <button id="playPauseBtn" class="btn btn-secondary btn-sm">Play</button>
+                <button id="resetBtn" class="btn btn-ghost btn-sm">Reset</button>
+              </div>
+              <div class="speed-control">
+                <label for="speedRange">Speed</label>
+                <input id="speedRange" type="range" min="40" max="900" value="320" />
+              </div>
+            </div>
+
+            <div class="native-c-bar">
+              <button id="runNativeBtn" class="btn btn-accent btn-sm" disabled>Run Compiled C Binary (GCC)</button>
+              <span id="nativeVerifyBadge" class="native-hint">Start <code>python server.py</code> to verify against native GCC binary</span>
+            </div>
+
+            <!-- Current Step Telemetry -->
+            <div class="trace-box">
+              <div class="trace-header">
+                <span>Execution Trace</span>
+                <span id="stepProgressText" class="mono-dim">Ready (0 / 0)</span>
+              </div>
+              <div id="traceDetail" class="trace-body">
+                Select a preset or click <strong>Step &rarr;</strong> / <strong>Run All</strong> to trace <code>main()</code>, <code>makeKey()</code>, hash buckets, and heap rotations.
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Panel: Live State & C Output -->
+          <div class="panel sim-output-panel">
+            <!-- Live Counters -->
+            <div class="kpi-row">
+              <div class="kpi">
+                <span class="kpi-label">Active Words</span>
+                <span id="kpiActiveWords" class="kpi-val">0</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Active Groups</span>
+                <span id="kpiActiveGroups" class="kpi-val emerald">0</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Heap Size (incl. lazy 0s)</span>
+                <span id="kpiHeapSize" class="kpi-val amber">0</span>
+              </div>
+              <div class="kpi">
+                <span class="kpi-label">Heap Swaps</span>
+                <span id="kpiHeapSwaps" class="kpi-val cyan">0</span>
+              </div>
+            </div>
+
+            <!-- Visualizer Tabs -->
+            <div class="tabs" role="tablist">
+              <button class="tab-btn active" data-tab="heapTab">Max-Heap &amp; Groups</button>
+              <button class="tab-btn" data-tab="consoleTab">Program Output (<code>stdout</code>)</button>
+              <button class="tab-btn" data-tab="hashTab">Hash Tables (<code>wordTable</code> / <code>groupTable</code>)</button>
+            </div>
+
+            <!-- Tab 1: Heap + Groups -->
+            <div id="heapTab" class="tab-pane active">
+              <div class="viz-split">
+                <div class="viz-card">
+                  <div class="viz-card-head">
+                    <span>Indexed Max-Heap (<code>heap[0..heapSize-1]</code>)</span>
+                    <span class="legend-inline">
+                      <i class="dot-active"></i> Active &nbsp;
+                      <i class="dot-empty"></i> Lazy Empty (<code>size=0</code>)
+                    </span>
+                  </div>
+                  <div id="heapTreeSvgWrap" class="heap-tree-wrap">
+                    <div class="empty-state">Heap is empty. Step through or run a stream to observe <code>moveUp()</code> and <code>moveDown()</code>.</div>
+                  </div>
+                  <div id="heapArrayStrip" class="heap-array-strip"></div>
+                </div>
+
+                <div class="viz-card">
+                  <div class="viz-card-head">
+                    <span>Anagram Groups &amp; Linked Word Chains (<code>allGroups[]</code>)</span>
+                    <span id="groupsSummaryTag" class="mono-dim">0 groups</span>
+                  </div>
+                  <div id="groupsListWrap" class="groups-list">
+                    <div class="empty-state">No groups allocated yet.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Always-visible compact stdout preview below visualizer -->
+              <div class="console-preview">
+                <div class="viz-card-head">
+                  <span>Latest Program <code>stdout</code></span>
+                  <span id="stdoutLineCount" class="mono-dim">0 lines</span>
+                </div>
+                <pre id="stdoutPreview" class="console-pre compact">(no output yet)</pre>
+              </div>
+            </div>
+
+            <!-- Tab 2: Full Console -->
+            <div id="consoleTab" class="tab-pane">
+              <div class="console-toolbar">
+                <span>Exact <code>printf</code> Output</span>
+                <div id="parityResult" class="parity-pill"></div>
+              </div>
+              <pre id="stdoutFull" class="console-pre full">(run simulation to view stdout)</pre>
+            </div>
+
+            <!-- Tab 3: Hash Table Buckets -->
+            <div id="hashTab" class="tab-pane">
+              <div class="hash-columns">
+                <div class="viz-card">
+                  <div class="viz-card-head">
+                    <span><code>wordTable[1000003]</code> Active Buckets</span>
+                    <span class="mono-dim">hash(s) = (&Sigma; s[i]&middot;31<sup>k</sup>) % 1000003</span>
+                  </div>
+                  <div id="wordBucketsWrap" class="buckets-list">
+                    <div class="empty-state">No words hashed yet.</div>
+                  </div>
+                </div>
+                <div class="viz-card">
+                  <div class="viz-card-head">
+                    <span><code>groupTable[1000003]</code> Active Buckets</span>
+                    <span class="mono-dim">Keyed by sorted canonical string</span>
+                  </div>
+                  <div id="groupBucketsWrap" class="buckets-list">
+                    <div class="empty-state">No canonical keys hashed yet.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- C Architecture & Data Structures Deep Dive -->
+    <section id="architecture" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Deep Dive into <code>anagram (1).c</code></div>
+            <h2>Data Structures, Memory Layout &amp; Engineering Trade-offs</h2>
+          </div>
+        </div>
+
+        <!-- Visual Memory Relationship Diagram -->
+        <div class="arch-diagram-card">
+          <div class="arch-diagram-title">How <code>wordTable</code>, <code>groupTable</code>, Linked Lists, and <code>heap[]</code> Interlock in O(1)</div>
+          <div class="arch-flow">
+            <div class="arch-node">
+              <div class="arch-node-head cyan">1. Input &rarr; Canonical Key</div>
+              <div class="arch-node-body">
+                <code>isValid("tea")</code> checks length <code>1..20</code> and <code>'a'..'z'</code>.<br/>
+                <code>makeKey("tea", key)</code> counts 26 letter frequencies in <strong>O(|word|)</strong> &rarr; <code>"aet"</code>.
+              </div>
+            </div>
+            <div class="arch-arrow">&rarr;</div>
+            <div class="arch-node">
+              <div class="arch-node-head emerald">2. <code>wordTable[1000003]</code></div>
+              <div class="arch-node-body">
+                <code>Word</code> struct stores <code>text</code>, duplicate <code>count</code>, <code>*group</code>, <code>*nextInGroup</code>, and <code>*nextInBucket</code>.
+                Duplicates increment <code>w-&gt;count</code> without allocating new nodes.
+              </div>
+            </div>
+            <div class="arch-arrow">&rarr;</div>
+            <div class="arch-node">
+              <div class="arch-node-head amber">3. <code>groupTable[1000003]</code></div>
+              <div class="arch-node-body">
+                <code>Group</code> struct stores canonical <code>key</code>, total <code>size</code>, <code>first/last</code> pointers to its <code>Word</code> list, and its live index <code>pos</code> inside <code>heap[]</code>.
+              </div>
+            </div>
+            <div class="arch-arrow">&rarr;</div>
+            <div class="arch-node">
+              <div class="arch-node-head rose">4. Indexed <code>heap[1000001]</code></div>
+              <div class="arch-node-body">
+                Binary max-heap ordered by <code>isBetter(a, b)</code>: larger <code>size</code> first, then smaller <code>strcmp(key)</code>.
+                <code>swapGroups()</code> keeps <code>g-&gt;pos</code> synchronized for O(log G) updates.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Function-by-Function Cards -->
+        <div class="cards-grid">
+          <article class="info-card" data-c-range="33-55">
+            <div class="info-card-top">
+              <span class="tag cyan">Lines 33&ndash;55</span>
+              <h3><code>hash()</code> &amp; <code>makeKey()</code></h3>
+            </div>
+            <p>
+              Uses a base-31 polynomial rolling hash modulo prime <code>1000003</code>. For canonicalization, instead of
+              sorting characters with <code>qsort</code> in <code>O(|w| log |w|)</code>, <code>makeKey()</code> performs a
+              26-bucket counting sort in strict <code>O(|w| + 26)</code> time.
+            </p>
+            <button class="link-btn jump-code-btn" data-line="44">Jump to <code>makeKey()</code> &rarr;</button>
+          </article>
+
+          <article class="info-card" data-c-range="58-94">
+            <div class="info-card-top">
+              <span class="tag amber">Lines 58&ndash;94</span>
+              <h3><code>isBetter()</code>, <code>moveUp()</code>, <code>moveDown()</code></h3>
+            </div>
+            <p>
+              Implements an indexed binary max-heap. Every swap in <code>swapGroups(i, j)</code> updates both
+              <code>heap[i]-&gt;pos = i</code> and <code>heap[j]-&gt;pos = j</code>, allowing <code>ADD</code> and <code>REMOVE</code>
+              to locate and re-heapify any group directly in <code>O(log G)</code> without searching the heap.
+            </p>
+            <button class="link-btn jump-code-btn" data-line="58">Jump to heap logic &rarr;</button>
+          </article>
+
+          <article class="info-card" data-c-range="127-164">
+            <div class="info-card-top">
+              <span class="tag emerald">Lines 127&ndash;164</span>
+              <h3><code>addWord()</code> &amp; Lazy <code>removeWord()</code></h3>
+            </div>
+            <p>
+              <code>addWord</code> inserts unseen words at the tail of their group's singly linked list (preserving insertion order)
+              and increments <code>w-&gt;count</code> and <code>g-&gt;size</code>. <code>removeWord</code> safely no-ops if missing or zero;
+              otherwise it decrements counts and sifts down — keeping empty groups (<code>size == 0</code>) lazily at the bottom of the heap.
+            </p>
+            <button class="link-btn jump-code-btn" data-line="127">Jump to <code>addWord()</code> &rarr;</button>
+          </article>
+
+          <article class="info-card" data-c-range="167-217">
+            <div class="info-card-top">
+              <span class="tag rose">Lines 167&ndash;217</span>
+              <h3><code>getGroup()</code> &amp; <code>largestGroups()</code></h3>
+            </div>
+            <p>
+              <code>getGroup</code> prints each member <code>w-&gt;count</code> times (or <code>[]</code> if <code>count == 0</code>).
+              <code>largestGroups(k)</code> extracts at most <code>k</code> roots while <code>heap[0]-&gt;size &gt; 0</code> into
+              <code>top[]</code>, prints them, and re-inserts only those <code>n &le; k</code> groups — achieving exact <code>O(k log G)</code>.
+            </p>
+            <button class="link-btn jump-code-btn" data-line="193">Jump to <code>largestGroups()</code> &rarr;</button>
+          </article>
+
+          <article class="info-card" data-c-range="219-276">
+            <div class="info-card-top">
+              <span class="tag cyan">Lines 219&ndash;276</span>
+              <h3><code>main()</code> Stream Parser &amp; EOF Fallback</h3>
+            </div>
+            <p>
+              Replaces <code>"</code>, <code>(</code>, and <code>)</code> with spaces so both <code>ADD "eat"</code> and
+              <code>LARGEST_GROUPS(2)</code> parse uniformly via <code>sscanf</code>. Tracks a <code>queried</code> flag: if no
+              queries were issued before EOF (like Example 1), it automatically invokes <code>printAllGroups()</code>.
+            </p>
+            <button class="link-btn jump-code-btn" data-line="240">Jump to <code>main()</code> &rarr;</button>
+          </article>
+
+          <article class="info-card">
+            <div class="info-card-top">
+              <span class="tag neutral">Audit &amp; Edge Cases</span>
+              <h3>Implementation Notes</h3>
+            </div>
+            <ul class="audit-list">
+              <li><strong>Zero-crash safety:</strong> <code>removeWord</code> guards <code>w == NULL || w->count == 0</code> cleanly.</li>
+              <li><strong>Static BSS arrays:</strong> Five global pointer arrays (~40 MB total) allow 10<sup>6</sup> scale with zero heap resizing.</li>
+              <li><strong>Lazy-deletion footprint:</strong> Repeatedly adding &amp; deleting distinct canonical groups leaves <code>size == 0</code> nodes in <code>heap[]</code> (bounded by <code>MAX_GROUPS = 1,000,001</code>).</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Complexity Benchmark & Write-Up -->
+    <section id="benchmark" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Performance Analysis &amp; Deliverable Write-Up</div>
+            <h2>Why Incremental Max-Heap Outperforms Full Re-Sorting</h2>
+          </div>
+        </div>
+
+        <div class="bench-layout">
+          <div class="panel bench-controls-panel">
+            <h3>Interactive Stress-Test Benchmark</h3>
+            <p class="muted">
+              Compare <code>anagram (1).c</code>'s incremental indexed max-heap (<code>O(k log G)</code> per query)
+              against the common wrong approach: sorting all <em>G</em> groups from scratch on every <code>LARGEST_GROUPS(k)</code> call (<code>O(G log G)</code>).
+            </p>
+            <div class="bench-inputs">
+              <label>
+                <span>Stream ADDs (<em>n</em>)</span>
+                <input id="benchN" type="number" min="1000" max="50000" step="1000" value="8000" />
+              </label>
+              <label>
+                <span>Distinct Groups (<em>G</em>)</span>
+                <input id="benchG" type="number" min="50" max="5000" step="50" value="800" />
+              </label>
+              <label>
+                <span>Queries (<em>Q</em>)</span>
+                <input id="benchQ" type="number" min="50" max="5000" step="50" value="600" />
+              </label>
+              <label>
+                <span>Top-<em>k</em></span>
+                <input id="benchK" type="number" min="1" max="50" step="1" value="5" />
+              </label>
+            </div>
+            <button id="runBenchBtn" class="btn btn-primary">Run Live Comparison</button>
+
+            <div id="benchResults" class="bench-results">
+              <div class="bench-stat">
+                <span>Incremental Max-Heap</span>
+                <strong id="benchHeapTime" class="emerald">&mdash;</strong>
+              </div>
+              <div class="bench-stat">
+                <span>Naive Full Re-Sort</span>
+                <strong id="benchNaiveTime" class="rose">&mdash;</strong>
+              </div>
+              <div class="bench-stat">
+                <span>Measured Speedup</span>
+                <strong id="benchSpeedup" class="amber">&mdash;</strong>
+              </div>
+            </div>
+            <div id="benchChartWrap" class="bench-chart-wrap"></div>
+          </div>
+
+          <article class="panel writeup-panel">
+            <h3>Technical Write-Up: Incremental Heap vs. Full Re-Sort</h3>
+            <p>
+              Suppose a stream produces <strong>G</strong> distinct anagram groups (up to 10<sup>6</sup>) and receives
+              <strong>Q</strong> interleaved <code>LARGEST_GROUPS(k)</code> queries (up to 10<sup>4</sup>), where typically
+              <code>k &laquo; G</code> (e.g., top 5 or top 10).
+            </p>
+            <div class="formula-box">
+              <div><span class="badge-inline emerald">Incremental Heap (anagram (1).c)</span> <code>O(n &middot; |w| + (n + Q &middot; k) log G)</code></div>
+              <div><span class="badge-inline rose">Full Re-Sort Per Query</span> <code>O(n &middot; |w| + Q &middot; G log G)</code></div>
+            </div>
+            <p>
+              <strong>Why re-sorting breaks at scale:</strong> Recomputing and sorting all <em>G</em> groups on every query wastes
+              work ranking thousands of small or unchanged groups just to inspect the top <em>k</em>. With
+              <code>G = 100,000</code> and <code>Q = 10,000</code>, full re-sorting executes roughly
+              <code>10<sup>4</sup> &times; 10<sup>5</sup> log<sub>2</sub>(10<sup>5</sup>) &approx; 1.66 &times; 10<sup>10</sup></code>
+              operations — timing out in seconds.
+            </p>
+            <p>
+              <strong>How <code>anagram (1).c</code> solves it:</strong> By storing each group's live heap index inside
+              <code>Group-&gt;pos</code>, every <code>ADD</code> or <code>REMOVE</code> repairs the heap incrementally in at most
+              <code>log<sub>2</sub> G</code> swaps. When <code>LARGEST_GROUPS(k)</code> runs, it extracts and restores only the top
+              <code>k</code> roots in <code>O(k log G)</code> — dropping query cost from ~1.66 &times; 10<sup>6</sup> ops/query
+              to ~166 ops/query when <code>k = 5</code>, a <strong>10,000&times; asymptotic reduction</strong> in query work.
+            </p>
+            <p>
+              <strong>Bonus optimization in <code>makeKey()</code>:</strong> Using a fixed 26-letter frequency histogram reduces
+              canonicalization from <code>O(|w| log |w|)</code> to <code>O(|w| + 26)</code>, ensuring string canonicalization
+              never bottlenecks high-throughput ingestion.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Annotated Source Code Explorer -->
+    <section id="source-explorer" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <div class="eyebrow">Full Annotated Listing</div>
+            <h2><code>anagram (1).c</code> (276 Lines)</h2>
+          </div>
+          <div class="code-filter-bar">
+            <button class="filter-btn active" data-range="all">All Lines</button>
+            <button class="filter-btn" data-range="1-32">Structs &amp; Globals</button>
+            <button class="filter-btn" data-range="33-56">Hash &amp; Canonical Key</button>
+            <button class="filter-btn" data-range="57-94">Indexed Max-Heap</button>
+            <button class="filter-btn" data-range="96-191">Hash Map &amp; Group Ops</button>
+            <button class="filter-btn" data-range="193-228">Top-K &amp; Print</button>
+            <button class="filter-btn" data-range="230-276">Validation &amp; Main</button>
+          </div>
+        </div>
+
+        <div class="code-viewer-panel">
+          <div class="code-viewer-head">
+            <span>c:\Users\USER\Documents\DS_project\anagram (1).c</span>
+            <button id="copyCodeBtn" class="btn btn-ghost btn-sm">Copy C Source</button>
+          </div>
+          <div id="cSourceContainer" class="c-source-container"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>Anagram Grouping Service &mdash; Showcase for <code>anagram (1).c</code></div>
+      <div class="muted">Run <code>python server.py</code> in this folder to enable live GCC compilation &amp; native binary verification.</div>
+    </div>
+  </footer>
+
+  <script src="simulator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
